@@ -1,0 +1,10 @@
+.git
+.gitignore
+src
+k8s
+*.md
+target/*.original
+target/classes
+target/test-classes
+target/surefire-reports
+target/site

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestion des tâches</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; padding: 0 1rem; }
+    form { display: flex; gap: .5rem; margin-bottom: 1rem; }
+    input { flex: 1; padding: .5rem; }
+    li { display: flex; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid #ddd; }
+    .done span { text-decoration: line-through; color: #888; }
+    button { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Gestion des tâches</h1>
+  <form id="form">
+    <input id="title" placeholder="Nouvelle tâche" required maxlength="100">
+    <button type="submit">Ajouter</button>
+  </form>
+  <ul id="list"></ul>
+
+  <script>
+    const API = '/api/tasks';
+    const list = document.getElementById('list');
+
+    async function load() {
+      const tasks = await (await fetch(API)).json();
+      list.replaceChildren();
+      tasks.forEach(t => {
+        const li = document.createElement('li');
+        if (t.done) li.className = 'done';
+        const span = document.createElement('span');
+        span.textContent = t.title;
+        const actions = document.createElement('div');
+        const toggle = document.createElement('button');
+        toggle.textContent = t.done ? 'Rouvrir' : 'Terminer';
+        toggle.onclick = async () => {
+          await fetch(API + '/' + t.id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: t.title, description: t.description, done: !t.done })
+          });
+          load();
+        };
+        const del = document.createElement('button');
+        del.textContent = 'Supprimer';
+        del.onclick = async () => { await fetch(API + '/' + t.id, { method: 'DELETE' }); load(); };
+        actions.append(toggle, ' ', del);
+        li.append(span, actions);
+        list.appendChild(li);
+      });
+    }
+
+    document.getElementById('form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const input = document.getElementById('title');
+      await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: input.value, description: '', done: false })
+      });
+      input.value = '';
+      load();
+    });
+
+    load();
+  </script>
+</body>
+</html>
